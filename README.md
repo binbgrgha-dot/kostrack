@@ -32,6 +32,12 @@ Buka `http://127.0.0.1:8080/`.
 
 Server hanya menerima koneksi localhost dan menyimpan data permanen pada `database/kostrack.db`.
 
+## Deployment Vercel
+
+Vercel menayangkan frontend statis dari folder `frontend/`. Import repository ini ke Vercel; konfigurasi `vercel.json` mengatur output folder tersebut.
+
+Backend C dan SQLite tidak berjalan di Vercel. Untuk API dan fitur pengelolaan, deploy backend ke layanan container terpisah memakai `Dockerfile` dan `render.yaml`. Jangan gunakan deployment demo untuk data penghuni sebenarnya karena autentikasi dan penyimpanan persisten hosting belum dikonfigurasi.
+
 ## API Utama
 
 - `GET /api/dashboard`
