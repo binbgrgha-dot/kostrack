@@ -1,0 +1,9 @@
+.git
+.github
+.vscode
+*.o
+*.exe
+tests/
+database/*.db
+database/*.db-shm
+database/*.db-wal

@@ -6,6 +6,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#ifdef _WIN32
+#include <windows.h>
+#else
+#include <unistd.h>
+#endif
+
 int main(void)
 {
     const char *database_path = getenv("KOSTRACK_DB_PATH");
@@ -30,11 +36,14 @@ int main(void)
         return 1;
     }
 
-    printf("KOSTRACK running at http://127.0.0.1:8080\n");
-    printf("Press Enter to stop.\n");
-    getchar();
+    printf("KOSTRACK server started\n");
+    fflush(stdout);
 
-    mg_stop(ctx);
-    database_close();
-    return 0;
+    for (;;) {
+#ifdef _WIN32
+        Sleep(1000);
+#else
+        sleep(1);
+#endif
+    }
 }
