@@ -8,7 +8,12 @@
 
 int main(void)
 {
-    if (!database_init("database/kostrack.db")) {
+    const char *database_path = getenv("KOSTRACK_DB_PATH");
+    if (!database_path || !*database_path) {
+        database_path = "database/kostrack.db";
+    }
+
+    if (!database_init(database_path)) {
         fprintf(stderr, "Database initialization failed\n");
         return 1;
     }
