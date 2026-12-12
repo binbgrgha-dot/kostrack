@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KOSTRACK — Boarding House Management</title>
+  <link rel="stylesheet" href="css/style.css?v=20261212-entry3">
+</head>
+<body>
+  <section id="entryScreen" class="entry-screen" aria-label="Halaman pembuka KOSTRACK">
+    <div class="entry-orb orb-one"></div>
+    <div class="entry-orb orb-two"></div>
+    <header class="entry-nav">
+      <a class="entry-brand" href="#dashboard" aria-label="Masuk ke dashboard">
+        <span class="brand-mark">K</span>
+        <span><strong>KOSTRACK</strong><small>Boarding House Suite</small></span>
+      </a>
+      <button class="entry-login" id="entryLogin">Masuk ke Dashboard <span>→</span></button>
+    </header>
+    <div class="entry-main">
+      <div class="entry-copy">
+        <div class="entry-kicker"><span></span> Sistem Operasi Kos Modern</div>
+        <h1>Kelola kos dengan <em>tenang</em> dan lebih terukur.</h1>
+        <p>Satu ruang untuk mengawasi unit, penghuni, pembayaran, jatuh tempo, dan laporan dalam satu tampilan yang elegan.</p>
+        <div class="entry-actions">
+          <button class="entry-primary" id="entryStart">Mulai Kelola Kos <span>→</span></button>
+          <button class="entry-secondary" id="entryExplore">Lihat Fitur</button>
+        </div>
+        <div class="entry-proof">
+          <div><strong>01</strong><span>Unit terpantau</span></div>
+          <div><strong>02</strong><span>Pembayaran tercatat</span></div>
+          <div><strong>03</strong><span>Laporan tersedia</span></div>
+        </div>
+      </div>
+      <div class="entry-preview" aria-label="Pratinjau dashboard">
+        <div class="preview-window">
+          <div class="preview-bar"><span></span><span></span><span></span><div>Ringkasan Operasional</div></div>
+          <div class="preview-body">
+            <aside class="preview-sidebar">
+              <div class="preview-logo">K</div>
+              <span class="active"></span><span></span><span></span><span></span>
+            </aside>
+            <div class="preview-content">
+              <div class="preview-heading"><div><small>Dashboard</small><strong>Ringkasan Operasional</strong></div><b>+ Akses Cepat</b></div>
+              <div class="preview-cards">
+                <div class="preview-card emerald"><small>Pemasukan</small><strong>Rp 800K</strong><span>Aktif</span></div>
+                <div class="preview-card"><small>Unit Terisi</small><strong>1 / 3</strong><span>33% hunian</span></div>
+                <div class="preview-card"><small>Penghuni Aktif</small><strong>1</strong><span>Terhubung</span></div>
+              </div>
+              <div class="preview-grid">
+                <div class="preview-chart">
+                  <div class="preview-chart-head"><strong>Arus Kas</strong><small>Bulan Ini</small></div>
+                  <svg viewBox="0 0 330 130" role="img" aria-label="Pratinjau grafik pemasukan">
+                    <defs><linearGradient id="previewFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e7c66" stop-opacity=".25"/><stop offset="1" stop-color="#0e7c66" stop-opacity=".02"/></linearGradient></defs>
+                    <path d="M20 108 C55 94,65 48,95 69 S145 100,175 75 S225 36,255 58 S295 48,315 20 L315 112 L20 112 Z" fill="url(#previewFill)"/>
+                    <path d="M20 108 C55 94,65 48,95 69 S145 100,175 75 S225 36,255 58 S295 48,315 20" fill="none" stroke="#0e7c66" stroke-width="3"/>
+                  </svg>
+                </div>
+                <div class="preview-list">
+                  <strong>Pembayaran Terbaru</strong>
+                  <div><i>A</i><span><b>Andi</b><small>Unit A-101</small></span><em>Lunas</em></div>
+                  <div><i>K</i><span><b>Belum ada</b><small>Menunggu transaksi</small></span><em>—</em></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <aside class="sidebar" id="appSidebar">
+    <a class="brand" href="#dashboard"><span class="brand-mark">K</span><span><strong>KOSTRACK</strong></span></a>
+    <nav>
+      <button class="nav-link active" data-page="dashboard">Dashboard</button>
+      <div class="nav-label">DATA MASTER</div>
+      <button class="nav-link" data-page="rooms">Data Unit</button>
+      <button class="nav-link" data-page="tenants">Data Penghuni</button>
+      <div class="nav-label">OPERASIONAL</div>
+      <button class="nav-link" data-page="payments">Pembayaran</button>
+      <button class="nav-link" data-page="history">Riwayat Pembayaran</button>
+      <div class="nav-label">KEUANGAN</div>
+      <button class="nav-link" data-page="reports">Laporan</button>
+    </nav>
+  </aside>
+
+  <main id="appShell">
+    <header class="topbar">
+      <button id="menuButton" class="menu-button" aria-label="Menu">☰</button>
+      <div class="topbar-actions">
+        <button id="notificationButton" class="icon-button" title="Pengingat">●</button>
+        <span class="profile">Admin</span>
+      </div>
+    </header>
+    <div id="app" class="content"></div>
+  </main>
+
+  <dialog id="formDialog">
+    <form id="formElement">
+      <div class="dialog-head">
+        <h2 id="dialogTitle"></h2>
+        <button type="button" id="closeDialog" class="icon-button">×</button>
+      </div>
+      <div id="dialogFields"></div>
+      <div class="dialog-actions">
+        <button type="button" id="cancelDialog" class="button secondary">Batal</button>
+        <button type="submit" class="button primary">Simpan</button>
+      </div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="js/app.js?v=20261212-entry3"></script>
+</body>
+</html>

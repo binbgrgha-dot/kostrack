@@ -1,0 +1,14 @@
+# Local build artifacts
+*.o
+*.exe
+tests/*.exe
+
+# Local database and private runtime data
+database/*.db
+database/*.db-shm
+database/*.db-wal
+
+# Tool output
+gcc-err.txt
+gcc-out.txt
+

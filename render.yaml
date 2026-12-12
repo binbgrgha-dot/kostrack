@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: kostrack
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/dashboard
