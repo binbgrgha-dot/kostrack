@@ -36,7 +36,7 @@ Server hanya menerima koneksi localhost dan menyimpan data permanen pada `databa
 
 Landing page publik: https://kostrack-virid.vercel.app/
 
-Vercel menayangkan frontend statis dari folder `frontend/` sesuai konfigurasi `vercel.json`. Cakupan publik saat ini adalah landing page dan pratinjau dashboard. Dashboard interaktif serta API memerlukan backend C, yang tidak dijalankan oleh deployment Vercel ini.
+Vercel menayangkan frontend statis dari folder `frontend/` sesuai konfigurasi `vercel.json`. Di domain `vercel.app`, dashboard dan menu pengelolaan menggunakan mode demo di browser dengan data contoh. Perubahan tersimpan hanya pada browser/perangkat masing-masing pengunjung, tidak dibagikan antarperangkat, dan tidak boleh dipakai untuk data penghuni sebenarnya. Backend C dan database bersama tidak berjalan di deployment ini.
 
 ## API Utama
 

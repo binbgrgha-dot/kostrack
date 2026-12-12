@@ -3,7 +3,304 @@ const dialog = document.querySelector("#formDialog");
 const form = document.querySelector("#formElement");
 let currentPage = "dashboard";
 
+const PUBLIC_DEMO = location.hostname.endsWith(".vercel.app");
+const DEMO_STORE_KEY = "kostrack-public-demo-v1";
+
+function isoDate(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function isValidIsoDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T12:00:00`);
+  return !Number.isNaN(date.valueOf()) && isoDate(date) === value;
+}
+
+function shiftDate(value, months) {
+  const date = new Date(`${value}T12:00:00`);
+  const day = date.getDate();
+  date.setDate(1);
+  date.setMonth(date.getMonth() + months);
+  date.setDate(Math.min(day, new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()));
+  return isoDate(date);
+}
+
+function invoiceStatus(dueDate) {
+  const due = new Date(`${dueDate}T00:00:00`);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const days = Math.round((due - today) / 86400000);
+  if (days < 0) return "OVERDUE";
+  if (days === 0) return "DUE_TODAY";
+  return days <= 7 ? "DUE_SOON" : "UPCOMING";
+}
+
+function createDemoStore() {
+  const today = new Date();
+  const priorStart = new Date(today.getFullYear(), today.getMonth() - 1, 1, 12);
+  const priorEnd = new Date(today.getFullYear(), today.getMonth(), 0, 12);
+  const currentStart = new Date(today.getFullYear(), today.getMonth(), 1, 12);
+  const currentEnd = new Date(today.getFullYear(), today.getMonth() + 1, 0, 12);
+  const nextDue = new Date(today);
+  nextDue.setDate(nextDue.getDate() + 5);
+  const startDate = isoDate(priorStart);
+  const priorEndDate = isoDate(priorEnd);
+  const currentStartDate = isoDate(currentStart);
+  const currentEndDate = isoDate(currentEnd);
+  const nextDueDate = isoDate(nextDue);
+
+  return {
+    rooms: [
+      { id: 1, name: "A-101", monthly_price: 800000, status: "OCCUPIED", description: "Kamar lantai satu" },
+      { id: 2, name: "A-102", monthly_price: 850000, status: "EMPTY", description: "Kamar lantai satu" },
+      { id: 3, name: "B-201", monthly_price: 1200000, status: "EMPTY", description: "Kamar lantai dua" }
+    ],
+    tenants: [
+      { id: 1, full_name: "Penghuni Demo", phone: "08xx-xxx-xxxx", status: "ACTIVE", room_name: "A-101", room_id: 1, start_date: startDate, duration_months: 1, rent_price: 800000 }
+    ],
+    invoices: [
+      { id: 1, tenant_id: 1, room_id: 1, tenant: "Penghuni Demo", room: "A-101", period_start: startDate, period_end: priorEndDate, due_date: startDate, amount: 800000, status: "PAID" },
+      { id: 2, tenant_id: 1, room_id: 1, tenant: "Penghuni Demo", room: "A-101", period_start: currentStartDate, period_end: currentEndDate, due_date: nextDueDate, amount: 800000, status: invoiceStatus(nextDueDate) }
+    ],
+    payments: [
+      { id: 1, invoice_id: 1, tenant_id: 1, tenant: "Penghuni Demo", room: "A-101", period_start: startDate, period_end: priorEndDate, amount: 800000, paid_at: priorEndDate, method: "TRANSFER", status: "COMPLETED" }
+    ],
+    nextRoomId: 4,
+    nextTenantId: 2,
+    nextInvoiceId: 3,
+    nextPaymentId: 2
+  };
+}
+
+function getDemoStore() {
+  const saved = localStorage.getItem(DEMO_STORE_KEY);
+  if (saved === null) {
+    const store = createDemoStore();
+    localStorage.setItem(DEMO_STORE_KEY, JSON.stringify(store));
+    return store;
+  }
+
+  let store;
+  try {
+    store = JSON.parse(saved);
+  } catch {
+    throw new Error("Data demo di browser ini rusak. Hapus penyimpanan situs untuk memulai ulang.");
+  }
+  if (!store || !Array.isArray(store.rooms) || !Array.isArray(store.tenants) ||
+      !Array.isArray(store.invoices) || !Array.isArray(store.payments)) {
+    throw new Error("Data demo di browser ini tidak valid. Hapus penyimpanan situs untuk memulai ulang.");
+  }
+  return store;
+}
+
+function saveDemoStore(store) {
+  localStorage.setItem(DEMO_STORE_KEY, JSON.stringify(store));
+}
+
+function demoApi(path, options) {
+  const method = options.method || "GET";
+  const route = path.split("?")[0];
+  const body = options.body ? JSON.parse(options.body) : {};
+  const store = getDemoStore();
+
+  store.invoices.forEach(invoice => {
+    if (invoice.status !== "PAID") invoice.status = invoiceStatus(invoice.due_date);
+  });
+
+  if (route === "/api/dashboard" && method === "GET") {
+    const occupied = store.rooms.filter(room => room.status === "OCCUPIED").length;
+    const unpaid = store.invoices.filter(invoice => invoice.status !== "PAID")
+      .sort((a, b) => a.due_date.localeCompare(b.due_date));
+    const completed = store.payments.filter(payment => payment.status === "COMPLETED")
+      .sort((a, b) => b.paid_at.localeCompare(a.paid_at));
+    saveDemoStore(store);
+    return {
+      success: true,
+      total_rooms: store.rooms.length,
+      occupied_rooms: occupied,
+      empty_rooms: store.rooms.length - occupied,
+      active_tenants: store.tenants.filter(tenant => tenant.status === "ACTIVE").length,
+      upcoming_invoices: unpaid.filter(invoice => invoice.status === "UPCOMING").length,
+      due_soon: unpaid.filter(invoice => invoice.status === "DUE_SOON").length,
+      due_today: unpaid.filter(invoice => invoice.status === "DUE_TODAY").length,
+      overdue: unpaid.filter(invoice => invoice.status === "OVERDUE").length,
+      total_income: completed.reduce((sum, payment) => sum + payment.amount, 0),
+      closest_invoices: unpaid.slice(0, 5),
+      recent_payments: completed.slice(0, 5)
+    };
+  }
+
+  if (route === "/api/reports" && method === "GET") {
+    const completed = store.payments.filter(payment => payment.status === "COMPLETED");
+    const monthly = new Map();
+    completed.forEach(payment => {
+      const month = payment.paid_at.slice(0, 7);
+      const record = monthly.get(month) || { month, income: 0, count: 0 };
+      record.income += payment.amount;
+      record.count += 1;
+      monthly.set(month, record);
+    });
+    saveDemoStore(store);
+    return {
+      success: true,
+      total_income: completed.reduce((sum, payment) => sum + payment.amount, 0),
+      paid_count: completed.length,
+      pending_count: store.invoices.filter(invoice => invoice.status !== "PAID").length,
+      overdue_count: store.invoices.filter(invoice => invoice.status === "OVERDUE").length,
+      monthly: Array.from(monthly.values()).sort((a, b) => a.month.localeCompare(b.month))
+    };
+  }
+
+  if (route === "/api/rooms" && method === "GET") {
+    return { success: true, data: store.rooms };
+  }
+  if (route === "/api/rooms" && method === "POST") {
+    const name = String(body.name || "").trim();
+    const price = Number(body.monthly_price);
+    if (!name || !Number.isFinite(price) || price < 0 ||
+        store.rooms.some(room => room.name.toLowerCase() === name.toLowerCase())) {
+      throw new Error("Nama unit harus unik dan harga sewa valid.");
+    }
+    store.rooms.push({
+      id: store.nextRoomId++,
+      name,
+      monthly_price: price,
+      status: "EMPTY",
+      description: String(body.description || "")
+    });
+    saveDemoStore(store);
+    return { success: true, message: "Unit berhasil ditambahkan" };
+  }
+  if (route.startsWith("/api/rooms/")) {
+    const id = Number(route.split("/").pop());
+    const room = store.rooms.find(item => item.id === id);
+    if (!room) throw new Error("Unit tidak ditemukan.");
+    if (method === "PUT") {
+      const name = String(body.name || "").trim();
+      const price = Number(body.monthly_price);
+      if (!name || !Number.isFinite(price) || price < 0 ||
+          store.rooms.some(item => item.id !== id && item.name.toLowerCase() === name.toLowerCase())) {
+        throw new Error("Nama unit harus unik dan harga sewa valid.");
+      }
+      room.name = name;
+      room.monthly_price = price;
+      room.description = String(body.description || "");
+      store.tenants.filter(tenant => tenant.room_id === id).forEach(tenant => { tenant.room_name = name; });
+      store.invoices.filter(invoice => invoice.room_id === id).forEach(invoice => { invoice.room = name; });
+      store.payments.filter(payment => payment.room_id === id).forEach(payment => { payment.room = name; });
+      saveDemoStore(store);
+      return { success: true, message: "Unit berhasil diperbarui" };
+    }
+    if (method === "DELETE") {
+      if (store.tenants.some(tenant => tenant.room_id === id)) {
+        throw new Error("Unit masih memiliki riwayat penghuni dan tidak dapat dihapus.");
+      }
+      store.rooms = store.rooms.filter(item => item.id !== id);
+      saveDemoStore(store);
+      return { success: true, message: "Unit berhasil dihapus" };
+    }
+  }
+
+  if (route === "/api/tenants" && method === "GET") {
+    return { success: true, data: store.tenants };
+  }
+  if (route === "/api/tenants" && method === "POST") {
+    const roomId = Number(body.room_id);
+    const duration = Number(body.duration_months);
+    const rent = Number(body.rent_price);
+    const room = store.rooms.find(item => item.id === roomId && item.status === "EMPTY");
+    if (!String(body.full_name || "").trim() || !String(body.phone || "").trim() ||
+        !room || !isValidIsoDate(String(body.start_date || "")) ||
+        ![1, 3, 6, 12].includes(duration) ||
+        !Number.isFinite(rent) || rent < 0) {
+      throw new Error("Data penghuni tidak valid atau unit tidak tersedia.");
+    }
+    const tenantId = store.nextTenantId++;
+    const startDate = String(body.start_date);
+    const endDate = shiftDate(startDate, duration);
+    const tenant = {
+      id: tenantId,
+      full_name: String(body.full_name).trim(),
+      phone: String(body.phone).trim(),
+      status: "ACTIVE",
+      room_name: room.name,
+      room_id: room.id,
+      start_date: startDate,
+      duration_months: duration,
+      rent_price: rent
+    };
+    store.tenants.push(tenant);
+    room.status = "OCCUPIED";
+    store.invoices.push({
+      id: store.nextInvoiceId++,
+      tenant_id: tenantId,
+      room_id: room.id,
+      tenant: tenant.full_name,
+      room: room.name,
+      period_start: startDate,
+      period_end: endDate,
+      due_date: startDate,
+      amount: rent,
+      status: invoiceStatus(startDate)
+    });
+    saveDemoStore(store);
+    return { success: true, message: "Penghuni berhasil ditambahkan", tenant_id: tenantId };
+  }
+  if (route.startsWith("/api/tenants/") && method === "DELETE") {
+    const id = Number(route.split("/").pop());
+    const tenant = store.tenants.find(item => item.id === id && item.status === "ACTIVE");
+    if (!tenant) throw new Error("Penghuni aktif tidak ditemukan.");
+    tenant.status = "INACTIVE";
+    const room = store.rooms.find(item => item.id === tenant.room_id);
+    if (room) room.status = "EMPTY";
+    saveDemoStore(store);
+    return { success: true, message: "Penghuni berhasil dinonaktifkan" };
+  }
+
+  if (route === "/api/invoices" && method === "GET") {
+    return { success: true, data: store.invoices };
+  }
+  if (route === "/api/payments" && method === "GET") {
+    return { success: true, data: store.payments };
+  }
+  if (route === "/api/payments" && method === "POST") {
+    const invoice = store.invoices.find(item => item.id === Number(body.invoice_id));
+    const amount = Number(body.amount);
+    const paidDate = String(body.paid_at || "");
+    const methodName = String(body.method || "");
+    if (!invoice || invoice.status === "PAID" || amount !== invoice.amount ||
+        !isValidIsoDate(paidDate) ||
+        !["CASH", "TRANSFER"].includes(methodName)) {
+      throw new Error("Pembayaran tidak valid, tagihan lunas, atau jumlah tidak sesuai.");
+    }
+    invoice.status = "PAID";
+    const payment = {
+      id: store.nextPaymentId++,
+      invoice_id: invoice.id,
+      tenant_id: invoice.tenant_id,
+      tenant: invoice.tenant,
+      room: invoice.room,
+      room_id: invoice.room_id,
+      period_start: invoice.period_start,
+      period_end: invoice.period_end,
+      amount,
+      paid_at: paidDate,
+      method: methodName,
+      status: "COMPLETED"
+    };
+    store.payments.push(payment);
+    saveDemoStore(store);
+    return { success: true, message: "Pembayaran berhasil dicatat", payment_id: payment.id };
+  }
+
+  throw new Error(`Demo API tidak mendukung ${method} ${route}.`);
+}
+
 const api = async (path, options = {}) => {
+  if (PUBLIC_DEMO) return demoApi(path, options);
   const response = await fetch(path, {
     headers: { "Content-Type": "application/json", ...(options.headers || {}) },
     ...options
@@ -327,7 +624,10 @@ async function renderPage(page) {
     else if (page === "reports") await renderReports();
     else await renderDashboard();
   } catch (error) {
-    app.innerHTML = `<div class="panel"><div class="empty">${error.message}<br>Pastikan server C sudah berjalan.</div></div>`;
+    const hint = PUBLIC_DEMO
+      ? "Data demo hanya tersimpan di browser ini."
+      : "Pastikan server C sudah berjalan.";
+    app.innerHTML = `<div class="panel"><div class="empty">${error.message}<br>${hint}</div></div>`;
   }
 }
 
@@ -399,6 +699,8 @@ window.addEventListener("hashchange", () => {
 document.querySelector("#entryLogin").onclick = () => enterApplication("dashboard");
 document.querySelector("#entryStart").onclick = () => enterApplication("dashboard");
 document.querySelector("#entryExplore").onclick = () => enterApplication("rooms");
+
+document.querySelector("#demoNotice").hidden = !PUBLIC_DEMO;
 
 const initialPage = location.hash.replace("#", "");
 if (initialPage) {
