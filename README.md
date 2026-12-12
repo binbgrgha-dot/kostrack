@@ -34,9 +34,9 @@ Server hanya menerima koneksi localhost dan menyimpan data permanen pada `databa
 
 ## Deployment Vercel
 
-Vercel menayangkan frontend statis dari folder `frontend/`. Import repository ini ke Vercel; konfigurasi `vercel.json` mengatur output folder tersebut.
+Landing page publik: https://kostrack-virid.vercel.app/
 
-Backend C dan SQLite tidak berjalan di Vercel. Untuk API dan fitur pengelolaan, deploy backend ke layanan container terpisah memakai `Dockerfile` dan `render.yaml`. Jangan gunakan deployment demo untuk data penghuni sebenarnya karena autentikasi dan penyimpanan persisten hosting belum dikonfigurasi.
+Vercel menayangkan frontend statis dari folder `frontend/` sesuai konfigurasi `vercel.json`. Cakupan publik saat ini adalah landing page dan pratinjau dashboard. Dashboard interaktif serta API memerlukan backend C, yang tidak dijalankan oleh deployment Vercel ini.
 
 ## API Utama
 
